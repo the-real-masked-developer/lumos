@@ -4,8 +4,9 @@ import SwiftUI
 struct LumosApp: App {
     var body: some Scene {
         WindowGroup {
-            Text("Lumos")
+            RootView()
                 .preferredColorScheme(.dark)
+                .tint(Theme.accent)
         }
     }
 }
