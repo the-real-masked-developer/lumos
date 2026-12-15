@@ -41,4 +41,9 @@ if errors or other:
         print(f"::error file={f},line={l},col={c}::{esc(msg)}")
 if warnings:
     print("::warning title=Build warnings (%d)::%s" % (len(warnings), esc("\n".join(fmt(warnings)[:200]))))
+with open(log_path, encoding="utf-8", errors="replace") as fh:
+    text = fh.read()
+compiled = len(set(re.findall(r"(?:SwiftCompile|CompileSwift)\b[^\n]*?/(Lumos/[^\s]+\.swift)", text)))
+print(f"::notice title=Build report::{len(errors)} error(s), {len(warnings)} warning(s), "
+      f"{compiled} Swift file(s) compiled, {text.count(chr(10))} log lines")
 print(f"{len(errors)} error(s), {len(warnings)} warning(s), {len(other)} other error line(s)", file=sys.stderr)
