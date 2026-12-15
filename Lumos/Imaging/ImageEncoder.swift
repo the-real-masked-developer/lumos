@@ -14,8 +14,9 @@ enum ImageEncoder {
 
     static func encode(_ image: CGImage, metadata: [String: Any]?, format: Format = .heif, quality: CGFloat = 0.92) -> Data? {
         let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil)
-            ?? CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        let cfData = data as CFMutableData
+        guard let destination = CGImageDestinationCreateWithData(cfData, format.utType.identifier as CFString, 1, nil)
+            ?? CGImageDestinationCreateWithData(cfData, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
         var properties = sanitized(metadata ?? [:], width: image.width, height: image.height)
         properties[kCGImageDestinationLossyCompressionQuality as String] = quality
         CGImageDestinationAddImage(destination, image, properties as CFDictionary)

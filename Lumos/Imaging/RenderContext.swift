@@ -8,9 +8,8 @@ enum RenderContext {
 
     static let shared: CIContext = {
         let options: [CIContextOption: Any] = [
-            .workingFormat: CIFormat.RGBAh,
+            .workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue),
             .cacheIntermediates: false,
-            .name: "Lumos",
         ]
         if let queue = commandQueue {
             return CIContext(mtlCommandQueue: queue, options: options)

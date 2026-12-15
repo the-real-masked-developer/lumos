@@ -46,7 +46,7 @@ final class PreviewPipeline {
     private let lock = NSLock()
     private var _config = Config()
     private var frameIndex = 0
-    private let histogramContext = CIContext(options: [.workingFormat: CIFormat.RGBAh, .cacheIntermediates: false])
+    private let histogramContext = CIContext(options: [.workingFormat: NSNumber(value: CIFormat.RGBAh.rawValue), .cacheIntermediates: false])
 
     var config: Config {
         get {
