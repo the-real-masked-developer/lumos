@@ -14,6 +14,8 @@ jobs:
     name: Compile (iphoneos, unsigned)
     runs-on: macos-latest
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -56,3 +58,24 @@ jobs:
           name: Lumos-unsigned-ipa
           path: Lumos-unsigned.ipa
           retention-days: 14
+
+      # Un tag v* (ex. v0.1.0) publie une release GitHub avec l'IPA.
+      # Notes : .github/releases/<tag>.md, sinon notes générées par GitHub.
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          ASSET="Lumos-${TAG}-unsigned.ipa"
+          cp Lumos-unsigned.ipa "$ASSET"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            NOTES=".github/releases/${TAG}.md"
+            if [ -f "$NOTES" ]; then
+              gh release create "$TAG" --title "Lumos ${TAG#v}" --notes-file "$NOTES" --verify-tag
+            else
+              gh release create "$TAG" --title "Lumos ${TAG#v}" --generate-notes --verify-tag
+            fi
+          fi
+          gh release upload "$TAG" "$ASSET" --clobber
+          echo "::notice title=Release::$(gh release view "$TAG" --json url --jq .url)"

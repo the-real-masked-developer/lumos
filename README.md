@@ -7,6 +7,8 @@ Application photo iPhone en deux modes :
 
 SwiftUI · AVFoundation · Core Image (Metal) · Vision · Accelerate — iOS 17 minimum, iPhone uniquement.
 
+**Télécharger** : la dernière version est dans les [Releases](../../releases/latest), sous forme d'IPA non signée (voir « Installer sur l'iPhone sans Mac »).
+
 ---
 
 ## Mode Vintage
@@ -125,12 +127,14 @@ scripts/                         icône, extraction des erreurs de compilation
 
 Chaque `push` compile l'app sur un Mac de GitHub (`.github/workflows/ios-build.yml`). Les erreurs de compilation apparaissent dans l'onglet **Actions** et sous forme d'annotations sur le commit. Une archive **`Lumos-unsigned.ipa`**, non signée, est jointe à chaque compilation réussie : vous la trouverez dans la section *Artifacts* de la page de la compilation.
 
+Pour publier une version : mettez à jour `MARKETING_VERSION` dans le projet, ajoutez si besoin les notes dans `.github/releases/vX.Y.Z.md`, puis poussez un tag `vX.Y.Z`. La compilation de ce tag crée la release GitHub et y joint `Lumos-vX.Y.Z-unsigned.ipa`.
+
 ### Installer sur l'iPhone sans Mac
 
 Deux options :
 
 1. **Sideloadly ou AltStore depuis un PC Windows** :
-   - prenez l'IPA non signée produite par GitHub Actions ;
+   - prenez l'IPA non signée de la dernière release (ou d'une compilation GitHub Actions) ;
    - ces outils la signent avec votre identifiant Apple gratuit ;
    - l'app fonctionne alors 7 jours, puis doit être réinstallée.
 2. **TestFlight**, recommandé pour un usage durable et pour publier :
