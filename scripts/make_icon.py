@@ -1,63 +1,84 @@
 #!/usr/bin/env python3
-"""Génère l'icône de l'app (1024×1024, sans canal alpha) : un objectif stylisé."""
+"""Génère l'icône de l'app (1024×1024, sans canal alpha).
+
+Fond papier crème, bague d'objectif graphite, diaphragme à six lamelles
+et ouverture ambrée lumineuse. Rendu suréchantillonné ×3 pour l'anticrénelage.
+"""
 import math
 import sys
 
 import numpy as np
 from PIL import Image
 
-N = 1024
+SS = 3
+N = 1024 * SS
 y, x = np.mgrid[0:N, 0:N].astype(np.float32)
-cx, cy = N / 2, N / 2
-dx, dy = (x - cx) / N, (y - cy) / N
-r = np.sqrt(dx * dx + dy * dy)
-ang = np.arctan2(dy, dx)
+u = (x + 0.5) / N - 0.5
+v = (y + 0.5) / N - 0.5
+r = np.sqrt(u * u + v * v)
+AA = 1.0 / N
 
-# Fond : dégradé chaud très sombre
-top = np.array([0.10, 0.07, 0.06])
-bottom = np.array([0.02, 0.02, 0.03])
-t = (y / N)[..., None]
-img = top * (1 - t) + bottom * t
 
-def ring(r0, width, color, strength=1.0):
-    global img
-    m = np.clip(1 - np.abs(r - r0) / width, 0, 1) ** 1.5 * strength
-    img = img * (1 - m[..., None]) + np.array(color) * m[..., None]
+def coverage(signed_distance):
+    return np.clip(0.5 - signed_distance / AA, 0, 1)
 
-# Bague de l'objectif
-body = (r < 0.40)[..., None]
-metal = 0.16 + 0.05 * np.cos(ang * 2 + 0.6)[..., None]
-img = np.where(body, np.concatenate([metal, metal, metal * 1.05], axis=-1), img)
-ring(0.40, 0.006, [0.55, 0.52, 0.50])
-ring(0.33, 0.004, [0.35, 0.33, 0.32])
 
-# Verre : dégradé violet/ambre façon traitement anti-reflet
-glass = r < 0.31
-g = np.clip(r / 0.31, 0, 1)
-glass_col = np.stack([
-    0.05 + 0.30 * (1 - g) * (0.5 + 0.5 * np.cos(ang - 2.2)),
-    0.03 + 0.10 * (1 - g),
-    0.10 + 0.35 * g * (0.5 + 0.5 * np.cos(ang + 1.0)),
-], axis=-1)
-img = np.where(glass[..., None], glass_col, img)
+def mix(a, b, t):
+    return a * (1 - t[..., None]) + b * t[..., None]
 
-# Diaphragme hexagonal
-hexr = 0.13 / np.cos(((ang + math.pi / 6) % (math.pi / 3)) - math.pi / 6)
-iris = r < hexr
-img = np.where(iris[..., None], np.array([0.01, 0.01, 0.015]), img)
 
-# Reflets chauds (lumière : « Lumos »)
-def glow(px, py, rad, color, k):
-    global img
-    d = np.sqrt((x / N - px) ** 2 + (y / N - py) ** 2)
-    m = np.exp(-(d / rad) ** 2) * k
-    img = img + np.array(color) * m[..., None]
+def segment_distance(ax, ay, bx, by):
+    px, py = u - ax, v - ay
+    dx, dy = bx - ax, by - ay
+    t = np.clip((px * dx + py * dy) / (dx * dx + dy * dy), 0, 1)
+    return np.sqrt((px - t * dx) ** 2 + (py - t * dy) ** 2)
 
-glow(0.41, 0.40, 0.055, [1.0, 0.72, 0.32], 1.0)
-glow(0.41, 0.40, 0.012, [1.0, 0.95, 0.85], 1.2)
-glow(0.585, 0.60, 0.03, [0.55, 0.35, 1.0], 0.45)
-glow(0.5, 0.5, 0.45, [1.0, 0.55, 0.25], 0.06)
 
-img = np.clip(img, 0, 1) ** (1 / 1.1)
-out = Image.fromarray((img * 255 + 0.5).astype(np.uint8), "RGB")
+def blade_edges(n, r_in, r_out, rot):
+    """Prolongement de chaque côté du polygone d'ouverture jusqu'à la bague."""
+    edges = []
+    for k in range(n):
+        a0 = rot + 2 * math.pi * k / n
+        a1 = rot + 2 * math.pi * (k + 1) / n
+        p0 = (r_in * math.cos(a0), r_in * math.sin(a0))
+        p1 = (r_in * math.cos(a1), r_in * math.sin(a1))
+        d = (p1[0] - p0[0], p1[1] - p0[1])
+        length = math.hypot(*d)
+        d = (d[0] / length, d[1] / length)
+        b = p1[0] * d[0] + p1[1] * d[1]
+        c = p1[0] ** 2 + p1[1] ** 2 - r_out ** 2
+        t = -b + math.sqrt(b * b - c)
+        edges.append((p0[0], p0[1], p1[0] + d[0] * t, p1[1] + d[1] * t))
+    return edges
+
+
+def polygon_distance(n, radius, rot):
+    angle = np.arctan2(v, u) - rot
+    sector = 2 * math.pi / n
+    a = (angle % sector) - sector / 2
+    return r * np.cos(a) - radius * math.cos(math.pi / n)
+
+
+t = np.clip(v + 0.5, 0, 1)
+img = mix(np.array([0.985, 0.972, 0.948]), np.array([0.93, 0.905, 0.865]), t)
+graphite = np.array([0.15, 0.15, 0.16])
+
+glow = np.exp(-(r / 0.20) ** 2) * 0.35
+img = img + glow[..., None] * (np.array([1.0, 0.62, 0.22]) - img) * 0.55
+
+img = mix(img, graphite, coverage(np.abs(r - 0.335) - 0.021))
+
+rot = -math.pi / 2 + 0.26
+aperture = polygon_distance(6, 0.125, rot)
+radial = np.clip(r / 0.125, 0, 1) ** 1.3
+amber = mix(np.array([1.0, 0.95, 0.80]), np.array([1.0, 0.60, 0.20]), radial)
+img = mix(img, amber, coverage(aperture))
+
+blades = np.zeros_like(u)
+for edge in blade_edges(6, 0.125, 0.316, rot):
+    blades = np.maximum(blades, coverage(segment_distance(*edge) - 0.0058))
+blades *= coverage(r - 0.316) * (aperture > -0.003)
+img = mix(img, graphite, blades)
+
+out = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB").resize((1024, 1024), Image.LANCZOS)
 out.save(sys.argv[1] if len(sys.argv) > 1 else "AppIcon.png")

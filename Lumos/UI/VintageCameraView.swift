@@ -161,31 +161,25 @@ struct FilmCanister: View {
     let isSelected: Bool
 
     var body: some View {
-        VStack(spacing: 6) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(LinearGradient(colors: [look.swatchColor, look.swatchColor.opacity(0.55)],
-                                         startPoint: .top, endPoint: .bottom))
-                    .frame(width: 50, height: 62)
-                VStack(spacing: 1) {
-                    Text("\(look.iso)")
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    Text("ISO")
-                        .font(.system(size: 7, weight: .bold))
-                }
-                .foregroundStyle(.black.opacity(0.75))
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? Color.white : Color.clear, lineWidth: 2)
-                    .frame(width: 56, height: 68)
+        VStack(alignment: .leading, spacing: 5) {
+            Rectangle()
+                .fill(look.swatchColor)
+                .frame(width: 62, height: 40)
+                .overlay(
+                    Rectangle()
+                        .stroke(isSelected ? Color.white : Color.white.opacity(0.14), lineWidth: isSelected ? 1.5 : 0.5)
+                )
+            VStack(alignment: .leading, spacing: 1) {
+                Text(look.name)
+                    .font(.system(size: 11, weight: isSelected ? .semibold : .regular))
+                    .foregroundStyle(isSelected ? Color.white : Theme.secondaryText)
+                    .lineLimit(1)
+                Text("ISO \(look.iso)")
+                    .font(.system(size: 9, weight: .regular).monospacedDigit())
+                    .foregroundStyle(Theme.secondaryText.opacity(0.8))
             }
-            .frame(width: 58, height: 70)
-            Text(look.name)
-                .font(.system(size: 10, weight: isSelected ? .bold : .medium))
-                .foregroundStyle(isSelected ? Color.white : Theme.secondaryText)
-                .lineLimit(1)
-                .frame(width: 70)
+            .frame(width: 70, alignment: .leading)
         }
-        .scaleEffect(isSelected ? 1.06 : 1)
-        .animation(.snappy, value: isSelected)
+        .animation(.easeOut(duration: 0.15), value: isSelected)
     }
 }

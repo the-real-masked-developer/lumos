@@ -57,7 +57,7 @@ enum FrameStyle: String, CaseIterable, Identifiable, Codable {
     case thin
     case instant
     case gallery
-    case filmStrip
+    case exif
 
     var id: String { rawValue }
 
@@ -67,7 +67,7 @@ enum FrameStyle: String, CaseIterable, Identifiable, Codable {
         case .thin: return "Liseré fin"
         case .instant: return "Instantané"
         case .gallery: return "Passe-partout"
-        case .filmStrip: return "Pellicule"
+        case .exif: return "Fiche technique"
         }
     }
 
@@ -77,7 +77,7 @@ enum FrameStyle: String, CaseIterable, Identifiable, Codable {
         case .thin: return "square"
         case .instant: return "rectangle.portrait.bottomhalf.filled"
         case .gallery: return "square.inset.filled"
-        case .filmStrip: return "film"
+        case .exif: return "text.below.photo"
         }
     }
 }
@@ -138,6 +138,17 @@ extension FilmLook {
             grain: 0.3, halation: 0.1, vignette: 0.2),
 
         FilmLook(
+            id: "reportage100", name: "Reportage 100", camera: "Télémètre 35 mm", iso: 100,
+            summary: "Couleurs retenues et tonalité dense : le rendu sobre de la photo documentaire.",
+            color: ColorProfile(temperature: -0.02,
+                                mixR: SIMD3(0.95, 0.05, 0), mixG: SIMD3(0.02, 0.98, 0), mixB: SIMD3(0, 0.08, 0.92),
+                                saturation: 0.78, contrast: 0.28, white: 0.97,
+                                black: SIMD3(0.015, 0.018, 0.022),
+                                shadowTint: SIMD3(-0.01, 0.005, 0.02), highlightTint: SIMD3(0.01, 0.008, 0)),
+            swatch: SIMD3(0.48, 0.52, 0.50),
+            grain: 0.12, vignette: 0.12),
+
+        FilmLook(
             id: "diapo50", name: "Diapo 50", camera: "Moyen format", iso: 50,
             summary: "Inversible saturée : verts et bleus profonds, contraste fort, idéale paysage.",
             color: ColorProfile(exposure: -0.15,
@@ -149,6 +160,17 @@ extension FilmLook {
             grain: 0.08, vignette: 0.2),
 
         FilmLook(
+            id: "retro64", name: "Rétro 64", camera: "Télémètre 35 mm", iso: 64,
+            summary: "Inversible des années 60 : rouges profonds, bleus intenses, contraste riche.",
+            color: ColorProfile(temperature: 0.05,
+                                mixR: SIMD3(1.1, -0.08, -0.02), mixG: SIMD3(-0.03, 1.05, -0.02), mixB: SIMD3(0, -0.05, 1.05),
+                                saturation: 1.2, gamma: SIMD3(0.95, 1.0, 1.0), contrast: 0.3, white: 0.98,
+                                black: SIMD3(0.01, 0.01, 0.02),
+                                shadowTint: SIMD3(0, 0, 0.015), highlightTint: SIMD3(0.015, 0.005, -0.01)),
+            swatch: SIMD3(0.80, 0.15, 0.12),
+            grain: 0.15, vignette: 0.2),
+
+        FilmLook(
             id: "ville400", name: "Ville 400", camera: "Compact 35 mm", iso: 400,
             summary: "Pellicule grand public : ombres vert-cyan, rendu urbain et brut.",
             color: ColorProfile(temperature: -0.04, tint: -0.12, saturation: 1.05, contrast: 0.15, white: 0.97,
@@ -156,6 +178,15 @@ extension FilmLook {
                                 shadowTint: SIMD3(-0.015, 0.02, 0.012), highlightTint: SIMD3(0.02, 0.012, -0.005)),
             swatch: SIMD3(0.35, 0.70, 0.55),
             grain: 0.3, halation: 0.08, vignette: 0.15),
+
+        FilmLook(
+            id: "cine250d", name: "Ciné 250D", camera: "Pellicule cinéma", iso: 250,
+            summary: "Négatif cinéma lumière du jour : grande latitude, contraste doux, ombres froides, peaux chaudes.",
+            color: ColorProfile(exposure: 0.1, temperature: 0.05, saturation: 0.82, contrast: -0.12, white: 0.95,
+                                black: SIMD3(0.03, 0.035, 0.04),
+                                shadowTint: SIMD3(-0.02, 0.01, 0.025), highlightTint: SIMD3(0.02, 0.01, -0.01)),
+            swatch: SIMD3(0.55, 0.62, 0.66),
+            grain: 0.18, halation: 0.2, vignette: 0.12),
 
         FilmLook(
             id: "neon800t", name: "Néon 800T", camera: "Pellicule cinéma", iso: 800,
@@ -203,59 +234,29 @@ extension FilmLook {
 
         FilmLook(
             id: "ccd2004", name: "CCD 2004", camera: "Compact numérique", iso: 100,
-            summary: "Les compacts numériques des années 2000 : couleurs vives, blancs qui brûlent, date orange.",
+            summary: "Capteur CCD des compacts du début des années 2000 : couleurs franches, hautes lumières qui saturent.",
             color: ColorProfile(temperature: -0.12, saturation: 1.2, contrast: 0.25, white: 1.05),
             swatch: SIMD3(0.65, 0.65, 0.95),
             grain: 0.05, grainSize: 0.6, bloom: 0.35, vignette: 0.05, aberration: 0.35,
-            dateStamp: true, aspect: .native),
+            aspect: .native),
 
         FilmLook(
             id: "jetable", name: "Jetable", camera: "Appareil jetable", iso: 400,
-            summary: "Plastique, flash, vignettage et fuites de lumière : la soirée de 1998.",
+            summary: "Optique plastique et flash frontal : vignettage, douceur des bords, rendu brut.",
             color: ColorProfile(exposure: 0.1, temperature: 0.2, saturation: 1.1, contrast: 0.2, white: 0.97,
                                 black: SIMD3(0.03, 0.03, 0.02)),
             swatch: SIMD3(0.95, 0.55, 0.20),
-            grain: 0.4, halation: 0.15, vignette: 0.45, softness: 0.45, aberration: 0.4, lightLeak: 0.6,
-            dateStamp: true, flash: true),
-
-        FilmLook(
-            id: "jouet", name: "Jouet", camera: "Appareil jouet", iso: 400,
-            summary: "Objectif plastique et développement croisé : vignettage lourd, couleurs folles.",
-            color: ColorProfile(saturation: 1.3, gamma: SIMD3(0.9, 0.95, 1.2), contrast: 0.35,
-                                shadowTint: SIMD3(-0.02, 0, 0.04), highlightTint: SIMD3(0.04, 0.04, -0.04)),
-            swatch: SIMD3(0.85, 0.35, 0.65),
-            grain: 0.3, vignette: 0.7, softness: 0.6, aberration: 0.3, lightLeak: 0.4,
-            aspect: .square),
+            grain: 0.4, halation: 0.15, vignette: 0.45, softness: 0.45, aberration: 0.3, lightLeak: 0.3,
+            flash: true),
 
         FilmLook(
             id: "perime", name: "Périmé", camera: "Pellicule oubliée", iso: 200,
-            summary: "Une pellicule retrouvée au grenier : dominantes magenta, gros grain, surprises.",
+            summary: "Pellicule ayant dépassé sa date : dominante magenta, noirs voilés, grain marqué.",
             color: ColorProfile(temperature: 0.05, tint: 0.25, saturation: 0.8, contrast: -0.05, white: 0.92,
                                 black: SIMD3(0.06, 0.03, 0.06),
                                 shadowTint: SIMD3(0.02, -0.01, 0.03), highlightTint: SIMD3(0.03, 0, -0.02)),
             swatch: SIMD3(0.75, 0.45, 0.70),
-            grain: 0.6, grainSize: 1.2, halation: 0.1, vignette: 0.25, lightLeak: 0.35),
-
-        FilmLook(
-            id: "retro64", name: "Rétro 64", camera: "Télémètre 35 mm", iso: 64,
-            summary: "Inversible des années 60 : rouges profonds, bleus intenses, contraste riche.",
-            color: ColorProfile(temperature: 0.05,
-                                mixR: SIMD3(1.1, -0.08, -0.02), mixG: SIMD3(-0.03, 1.05, -0.02), mixB: SIMD3(0, -0.05, 1.05),
-                                saturation: 1.2, gamma: SIMD3(0.95, 1.0, 1.0), contrast: 0.3, white: 0.98,
-                                black: SIMD3(0.01, 0.01, 0.02),
-                                shadowTint: SIMD3(0, 0, 0.015), highlightTint: SIMD3(0.015, 0.005, -0.01)),
-            swatch: SIMD3(0.80, 0.15, 0.12),
-            grain: 0.15, vignette: 0.2),
-
-        FilmLook(
-            id: "plaque1900", name: "Plaque 1900", camera: "Chambre photographique", iso: 25,
-            summary: "Tirage sépia au collodion : bords flous, vignettage profond.",
-            color: ColorProfile(monochrome: SIMD3(0.2, 0.5, 0.3), contrast: 0.2, white: 0.9,
-                                black: SIMD3(0.06, 0.05, 0.04),
-                                shadowTint: SIMD3(0.05, 0.01, -0.05), highlightTint: SIMD3(0.09, 0.03, -0.07)),
-            swatch: SIMD3(0.62, 0.45, 0.28),
-            grain: 0.5, grainSize: 1.4, vignette: 0.6, softness: 0.5,
-            aspect: .fiveFour, frame: .gallery),
+            grain: 0.6, grainSize: 1.2, halation: 0.1, vignette: 0.25, lightLeak: 0.2),
     ]
 
     static let `default` = catalog[0]

@@ -12,6 +12,10 @@ struct DevelopedPhoto: Identifiable {
     let metadata: [String: Any]
     let look: FilmLook
     let date: Date
+
+    var caption: FrameRenderer.Caption {
+        FrameRenderer.Caption(filmName: look.name, date: date, metadata: metadata)
+    }
 }
 
 /// État central de l'app : relie l'interface, l'appareil photo et l'enregistrement.
@@ -330,7 +334,7 @@ final class CameraModel {
     func save(_ photo: DevelopedPhoto, frame: FrameStyle, alsoUnframed: Bool = false, completion: ((Bool) -> Void)? = nil) {
         developQueue.async {
             var payloads: [Data] = []
-            let caption = FrameRenderer.Caption(filmName: photo.look.name, iso: photo.look.iso, date: photo.date)
+            let caption = photo.caption
             let framed = FrameRenderer.apply(frame, to: photo.image, caption: caption)
             if let data = ImageEncoder.encode(framed, metadata: photo.metadata) { payloads.append(data) }
             if alsoUnframed && frame != .none, let data = ImageEncoder.encode(photo.image, metadata: photo.metadata) {
@@ -359,7 +363,7 @@ final class CameraModel {
                     continuation.resume(returning: small)
                     return
                 }
-                let caption = FrameRenderer.Caption(filmName: photo.look.name, iso: photo.look.iso, date: photo.date)
+                let caption = photo.caption
                 continuation.resume(returning: UIImage(cgImage: FrameRenderer.apply(frame, to: cg, caption: caption)))
             }
         }

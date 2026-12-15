@@ -66,12 +66,12 @@ struct ShutterBlink: View {
 
     var body: some View {
         Color.black
-            .opacity(visible ? 0.85 : 0)
+            .opacity(visible ? 0.6 : 0)
             .ignoresSafeArea()
             .allowsHitTesting(false)
             .onChange(of: trigger) { _, _ in
                 visible = true
-                withAnimation(.easeOut(duration: 0.25)) { visible = false }
+                withAnimation(.easeOut(duration: 0.15)) { visible = false }
             }
             .sensoryFeedback(.impact(weight: .light), trigger: trigger)
     }

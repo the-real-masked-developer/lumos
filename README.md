@@ -16,20 +16,20 @@ Chaque « pellicule » combine un rendu couleur (LUT 3D générée à partir d'u
 | Pellicule | Inspiration | Caractère |
 |---|---|---|
 | Lumière 400 | négatif portrait | peaux douces, pastel, contraste bas |
-| Soleil 200 | négatif grand public doré | jaunes chauds, souvenirs d'été |
-| Diapo 50 | inversible saturée | verts/bleus profonds, paysage |
+| Soleil 200 | négatif grand public doré | jaunes chauds |
+| Reportage 100 | négatif documentaire | couleurs retenues, tonalité dense |
+| Diapo 50 | inversible saturée | verts et bleus profonds, paysage |
+| Rétro 64 | inversible années 60 | rouges profonds, contraste riche |
 | Ville 400 | négatif grand public | ombres vert-cyan |
-| Néon 800T | pellicule cinéma tungstène | nuit bleutée, halos rouges |
-| Noir 400 | N&B de reportage | contrasté, gros grain |
+| Ciné 250D | négatif cinéma lumière du jour | grande latitude, contraste doux |
+| Néon 800T | négatif cinéma tungstène | nuit bleutée, halos rouges |
+| Noir 400 | N&B de reportage | contrasté, grain marqué |
 | Argent 100 | N&B fin | gris doux |
 | Instant | instantané carré | couleurs passées, noirs laiteux |
 | Mini | instantané de poche | frais, net |
-| CCD 2004 | compact numérique années 2000 | blancs qui brûlent, date orange |
-| Jetable | appareil jetable | flash, vignettage, fuites de lumière |
-| Jouet | appareil jouet / développement croisé | vignettage lourd, couleurs folles |
-| Périmé | pellicule périmée | dominantes magenta, grain |
-| Rétro 64 | inversible années 60 | rouges profonds, contraste riche |
-| Plaque 1900 | chambre photographique | sépia, bords flous |
+| CCD 2004 | compact numérique années 2000 | couleurs franches, hautes lumières qui saturent |
+| Jetable | appareil jetable | flash, vignettage, bords doux |
+| Périmé | pellicule périmée | dominante magenta, noirs voilés |
 
 **Effets** (tous sur GPU, identiques dans le viseur et sur la photo finale) :
 
@@ -37,8 +37,8 @@ Chaque « pellicule » combine un rendu couleur (LUT 3D générée à partir d'u
 - halo rouge (halation) et diffusion des hautes lumières ;
 - vignettage optique et douceur des bords ;
 - aberration chromatique ;
-- fuites de lumière aléatoires ;
-- date incrustée façon années 90.
+- fuites de lumière discrètes (Jetable et Périmé) ;
+- date incrustée, désactivée par défaut.
 
 **Formats** : 4:3, 3:2, 1:1, 5:4, 16:9 et panoramique 65:24.
 
@@ -46,9 +46,9 @@ Chaque « pellicule » combine un rendu couleur (LUT 3D générée à partir d'u
 
 - sans cadre ;
 - liseré blanc fin ;
-- instantané, avec un bas plus épais et la date manuscrite ;
+- instantané, avec un bas plus épais ;
 - passe-partout ;
-- bande de pellicule 35 mm, avec perforations et marquages.
+- fiche technique : marge blanche avec la pellicule, l'appareil, la focale, l'ouverture, la vitesse et l'ISO lus dans les EXIF.
 
 L'option « Garder aussi sans cadre » enregistre les deux versions. Touchez la miniature pour changer de cadre après coup ou partager la photo.
 

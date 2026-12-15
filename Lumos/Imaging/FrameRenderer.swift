@@ -1,31 +1,33 @@
+import ImageIO
 import UIKit
 
-/// Ajoute un cadre « tirage » autour d'une image déjà développée.
+/// Ajoute une marge de tirage autour d'une image déjà développée.
 enum FrameRenderer {
     struct Caption {
         var filmName: String
-        var iso: Int
         var date: Date
+        /// Métadonnées EXIF / TIFF de la prise de vue (pour la fiche technique).
+        var metadata: [String: Any]
     }
 
     static func apply(_ style: FrameStyle, to image: CGImage, caption: Caption) -> CGImage {
+        let s = CGFloat(min(image.width, image.height))
         switch style {
         case .none:
             return image
         case .thin:
-            let b = CGFloat(min(image.width, image.height)) * 0.028
+            let b = s * 0.028
             return paper(image, insets: UIEdgeInsets(top: b, left: b, bottom: b, right: b),
-                         color: UIColor(white: 0.985, alpha: 1), caption: nil)
+                         color: UIColor(white: 0.985, alpha: 1))
         case .instant:
-            let s = CGFloat(min(image.width, image.height))
-            return paper(image, insets: UIEdgeInsets(top: s * 0.065, left: s * 0.065, bottom: s * 0.27, right: s * 0.065),
-                         color: UIColor(red: 0.972, green: 0.962, blue: 0.94, alpha: 1), caption: caption)
+            return paper(image, insets: UIEdgeInsets(top: s * 0.065, left: s * 0.065, bottom: s * 0.25, right: s * 0.065),
+                         color: UIColor(red: 0.972, green: 0.965, blue: 0.948, alpha: 1))
         case .gallery:
-            let b = CGFloat(min(image.width, image.height)) * 0.13
-            return paper(image, insets: UIEdgeInsets(top: b, left: b, bottom: b * 1.15, right: b),
-                         color: UIColor(red: 0.965, green: 0.958, blue: 0.945, alpha: 1), caption: nil, bevel: true)
-        case .filmStrip:
-            return filmStrip(image, caption: caption)
+            let b = s * 0.13
+            return paper(image, insets: UIEdgeInsets(top: b, left: b, bottom: b * 1.12, right: b),
+                         color: UIColor(red: 0.968, green: 0.963, blue: 0.952, alpha: 1), bevel: true)
+        case .exif:
+            return technical(image, caption: caption)
         }
     }
 
@@ -37,7 +39,8 @@ enum FrameRenderer {
         return UIGraphicsImageRenderer(size: size, format: format)
     }
 
-    private static func paper(_ image: CGImage, insets: UIEdgeInsets, color: UIColor, caption: Caption?, bevel: Bool = false) -> CGImage {
+    private static func paper(_ image: CGImage, insets: UIEdgeInsets, color: UIColor, bevel: Bool = false,
+                              decorate: ((UIGraphicsImageRendererContext, CGRect) -> Void)? = nil) -> CGImage {
         let w = CGFloat(image.width), h = CGFloat(image.height)
         let size = CGSize(width: (w + insets.left + insets.right).rounded(), height: (h + insets.top + insets.bottom).rounded())
         let photoRect = CGRect(x: insets.left.rounded(), y: insets.top.rounded(), width: w, height: h)
@@ -45,105 +48,79 @@ enum FrameRenderer {
             color.setFill()
             ctx.fill(CGRect(origin: .zero, size: size))
             if bevel {
-                // Biseau du passe-partout
+                // Biseau blanc du passe-partout
                 let inset = min(w, h) * 0.006
-                UIColor(white: 1, alpha: 1).setFill()
+                UIColor.white.setFill()
                 ctx.fill(photoRect.insetBy(dx: -inset, dy: -inset))
-                UIColor(white: 0.82, alpha: 1).setStroke()
+                UIColor(white: 0.84, alpha: 1).setStroke()
                 let path = UIBezierPath(rect: photoRect.insetBy(dx: -inset, dy: -inset))
-                path.lineWidth = max(1, inset * 0.25)
+                path.lineWidth = max(1, inset * 0.2)
                 path.stroke()
             }
             UIImage(cgImage: image).draw(in: photoRect)
-            // Léger liseré d'ombre autour de la photo, comme sur un vrai tirage
-            UIColor(white: 0, alpha: 0.08).setStroke()
-            let edge = UIBezierPath(rect: photoRect)
-            edge.lineWidth = max(1, min(w, h) * 0.0015)
-            edge.stroke()
-
-            if let caption {
-                let text = captionText(caption)
-                let fontSize = insets.bottom * 0.16
-                let font = UIFont(name: "Noteworthy-Bold", size: fontSize) ?? UIFont.italicSystemFont(ofSize: fontSize)
-                let attributes: [NSAttributedString.Key: Any] = [
-                    .font: font,
-                    .foregroundColor: UIColor(red: 0.18, green: 0.2, blue: 0.32, alpha: 0.78),
-                ]
-                let str = NSAttributedString(string: text, attributes: attributes)
-                let bounds = str.size()
-                let origin = CGPoint(x: photoRect.maxX - bounds.width - insets.right * 0.3,
-                                     y: photoRect.maxY + (insets.bottom - bounds.height) / 2)
-                str.draw(at: origin)
-            }
+            decorate?(ctx, photoRect)
         }
         return result.cgImage ?? image
     }
 
-    private static func captionText(_ caption: Caption) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "d MMMM yyyy"
-        return formatter.string(from: caption.date)
+    /// Marge blanche et ligne de fiche technique sous la photo :
+    /// pellicule et appareil à gauche, focale / ouverture / vitesse / ISO à droite.
+    private static func technical(_ image: CGImage, caption: Caption) -> CGImage {
+        let s = CGFloat(min(image.width, image.height))
+        let side = s * 0.028
+        let band = s * 0.11
+        let insets = UIEdgeInsets(top: side, left: side, bottom: band, right: side)
+        let left = leftCaption(caption)
+        let right = settingsLine(from: caption.metadata)
+        return paper(image, insets: insets, color: UIColor(white: 0.985, alpha: 1)) { _, photoRect in
+            let fontSize = band * 0.2
+            let primary: [NSAttributedString.Key: Any] = [
+                .font: UIFont.systemFont(ofSize: fontSize, weight: .semibold),
+                .foregroundColor: UIColor(white: 0.12, alpha: 1),
+                .kern: fontSize * 0.02,
+            ]
+            let secondary: [NSAttributedString.Key: Any] = [
+                .font: UIFont.monospacedDigitSystemFont(ofSize: fontSize, weight: .regular),
+                .foregroundColor: UIColor(white: 0.42, alpha: 1),
+                .kern: fontSize * 0.02,
+            ]
+            let leftString = NSMutableAttributedString(string: left.title, attributes: primary)
+            if let device = left.device {
+                leftString.append(NSAttributedString(string: "   \(device)", attributes: secondary))
+            }
+            let rightString = NSAttributedString(string: right, attributes: secondary)
+            let baselineY = photoRect.maxY + (band - leftString.size().height) / 2
+            leftString.draw(at: CGPoint(x: photoRect.minX, y: baselineY))
+            let rightSize = rightString.size()
+            rightString.draw(at: CGPoint(x: photoRect.maxX - rightSize.width, y: baselineY))
+        }
     }
 
-    /// Bande de film 35 mm : perforations, numéros d'image et marquages de bord.
-    private static func filmStrip(_ image: CGImage, caption: Caption) -> CGImage {
-        let w = CGFloat(image.width), h = CGFloat(image.height)
-        let portrait = h > w
-        // Dimensions dans le repère « film » : la longueur court le long de la pellicule.
-        let frameLong = portrait ? h : w
-        let frameShort = portrait ? w : h
-        let mm = frameShort / 24 // l'image fait 24 mm de haut sur une pellicule 35 mm
-        let band = 5.5 * mm
-        let gap = 1.5 * mm
-        let stripLong = frameLong + 2 * gap
-        let stripShort = frameShort + 2 * band
-        let size = portrait ? CGSize(width: stripShort, height: stripLong) : CGSize(width: stripLong, height: stripShort)
+    private static func leftCaption(_ caption: Caption) -> (title: String, device: String?) {
+        let tiff = caption.metadata[kCGImagePropertyTIFFDictionary as String] as? [String: Any]
+        let model = tiff?[kCGImagePropertyTIFFModel as String] as? String
+        return (caption.filmName, model)
+    }
 
-        let result = makeRenderer(size: size).image { ctx in
-            let cg = ctx.cgContext
-            UIColor(red: 0.05, green: 0.045, blue: 0.04, alpha: 1).setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-
-            let photoRect = portrait
-                ? CGRect(x: band, y: gap, width: w, height: h)
-                : CGRect(x: gap, y: band, width: w, height: h)
-            UIImage(cgImage: image).draw(in: photoRect)
-
-            // Repère film : x le long de la bande, y en travers.
-            cg.saveGState()
-            if portrait {
-                cg.translateBy(x: size.width, y: 0)
-                cg.rotate(by: .pi / 2)
-            }
-            // Perforations (pas de 4,75 mm, 2,8 × 2 mm)
-            let holeW = 1.98 * mm, holeH = 2.79 * mm
-            let pitch = 4.75 * mm
-            let edgeOffset = (band - holeH) / 2 - 0.4 * mm
-            let holeColor = UIColor(red: 0.85, green: 0.83, blue: 0.78, alpha: 1)
-            holeColor.setFill()
-            var x = (stripLong.truncatingRemainder(dividingBy: pitch)) / 2 + (pitch - holeW) / 2
-            while x + holeW <= stripLong {
-                for y in [edgeOffset, stripShort - edgeOffset - holeH] {
-                    UIBezierPath(roundedRect: CGRect(x: x, y: y, width: holeW, height: holeH), cornerRadius: 0.45 * mm).fill()
-                }
-                x += pitch
-            }
-            // Marquages de bord (texte orangé, comme l'impression latente)
-            let markFont = UIFont.monospacedSystemFont(ofSize: 1.3 * mm, weight: .bold)
-            let markColor = UIColor(red: 1.0, green: 0.62, blue: 0.2, alpha: 0.85)
-            let attrs: [NSAttributedString.Key: Any] = [.font: markFont, .foregroundColor: markColor]
-            let frameNumber = Int.random(in: 1...36)
-            let top = NSAttributedString(string: "LUMOS  \(caption.filmName.uppercased())", attributes: attrs)
-            let bottomLeft = NSAttributedString(string: "\(frameNumber)", attributes: attrs)
-            let bottomRight = NSAttributedString(string: "\(frameNumber)A  ▸", attributes: attrs)
-            let lineY = edgeOffset + holeH + 0.1 * mm
-            top.draw(at: CGPoint(x: gap + 6 * mm, y: lineY))
-            let bottomY = stripShort - band + 0.1 * mm
-            bottomLeft.draw(at: CGPoint(x: gap + 3 * mm, y: bottomY))
-            bottomRight.draw(at: CGPoint(x: stripLong * 0.55, y: bottomY))
-            cg.restoreGState()
+    /// « 24 mm  ƒ/1,8  1/250 s  ISO 64 » à partir des EXIF.
+    static func settingsLine(from metadata: [String: Any]) -> String {
+        guard let exif = metadata[kCGImagePropertyExifDictionary as String] as? [String: Any] else { return "" }
+        var parts: [String] = []
+        if let focal = exif[kCGImagePropertyExifFocalLenIn35mmFilm as String] as? NSNumber, focal.intValue > 0 {
+            parts.append("\(focal.intValue) mm")
         }
-        return result.cgImage ?? image
+        if let aperture = exif[kCGImagePropertyExifFNumber as String] as? NSNumber, aperture.doubleValue > 0 {
+            let value = aperture.doubleValue
+            let text = value == value.rounded() ? "\(Int(value))" : String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",")
+            parts.append("ƒ/\(text)")
+        }
+        if let exposure = exif[kCGImagePropertyExifExposureTime as String] as? NSNumber, exposure.doubleValue > 0 {
+            let shutter = ShutterFormatter.string(exposure.doubleValue)
+            parts.append(shutter.hasSuffix("\"") ? shutter : "\(shutter) s")
+        }
+        if let isos = exif[kCGImagePropertyExifISOSpeedRatings as String] as? [NSNumber], let iso = isos.first {
+            parts.append("ISO \(iso.intValue)")
+        }
+        return parts.joined(separator: "   ")
     }
 }
