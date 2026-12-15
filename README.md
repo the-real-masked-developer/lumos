@@ -127,7 +127,7 @@ scripts/                         icône, extraction des erreurs de compilation
 
 Chaque `push` compile l'app sur un Mac de GitHub (`.github/workflows/ios-build.yml`). Les erreurs de compilation apparaissent dans l'onglet **Actions** et sous forme d'annotations sur le commit. Une archive **`Lumos-unsigned.ipa`**, non signée, est jointe à chaque compilation réussie : vous la trouverez dans la section *Artifacts* de la page de la compilation.
 
-Pour publier une version : mettez à jour `MARKETING_VERSION` dans le projet, ajoutez si besoin les notes dans `.github/releases/vX.Y.Z.md`, puis poussez un tag `vX.Y.Z`. La compilation de ce tag crée la release GitHub et y joint `Lumos-vX.Y.Z-unsigned.ipa`.
+Pour publier une version : mettez à jour `MARKETING_VERSION` dans le projet et écrivez les notes dans `.github/releases/vX.Y.Z.md`. Ensuite, sur GitHub, **Releases → Draft a new release**, créez le tag `vX.Y.Z` sur `main` et publiez, en laissant la description vide. La compilation lancée par la publication reprend les notes du fichier et joint `Lumos-vX.Y.Z-unsigned.ipa` à la release.
 
 ### Installer sur l'iPhone sans Mac
 
