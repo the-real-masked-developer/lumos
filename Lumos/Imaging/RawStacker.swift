@@ -163,14 +163,20 @@ final class RawStacker {
         var hi: Float = 65535
         vDSP_vclip(acc, 1, &lo, &hi, acc, 1, vDSP_Length(count))
 
+        // Nouveau tampon de même format ; à défaut, on écrit dans le tampon de la pose de référence.
         var output: CVPixelBuffer?
         let attributes: [String: Any] = [kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]
         let status = CVPixelBufferCreate(kCFAllocatorDefault, width, height,
                                          CVPixelBufferGetPixelFormatType(refBuffer),
                                          attributes as CFDictionary, &output)
-        guard status == kCVReturnSuccess, let out = output else { throw StackError.encodingFailed }
-        CVBufferPropagateAttachments(refBuffer, out)
-        CVPixelBufferLockBaseAddress(out, [])
+        let out: CVPixelBuffer
+        if status == kCVReturnSuccess, let created = output {
+            CVBufferPropagateAttachments(refBuffer, created)
+            out = created
+        } else {
+            out = refBuffer
+        }
+        guard CVPixelBufferLockBaseAddress(out, []) == kCVReturnSuccess else { throw StackError.encodingFailed }
         if let base = CVPixelBufferGetBaseAddress(out) {
             let dstRowElements = CVPixelBufferGetBytesPerRow(out) / 2
             let dst = base.assumingMemoryBound(to: UInt16.self)

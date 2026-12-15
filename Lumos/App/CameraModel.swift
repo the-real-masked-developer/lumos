@@ -64,7 +64,9 @@ final class CameraModel {
     var format: PhotoFormat = .raw
     var preferProRAW = true
     var megapixels = 12
-    var drive: DriveMode = .single
+    var drive: DriveMode = .single {
+        didSet { if oldValue != drive { updateProRAW() } }
+    }
     var stackFrames = 16
     var stackLighten = false
     var stackAlign = false
@@ -526,7 +528,9 @@ final class CameraModel {
     }
 
     func updateProRAW() {
+        // Le ProRAW n'est utile qu'en vue par vue / rafale (bracketing et empilement utilisent le RAW Bayer).
         let wanted = mode == .pro && preferProRAW && format.isRAW && capabilities.supportsProRAW
+            && (drive == .single || drive == .burst)
         guard wanted != capabilities.proRAWEnabled else { return }
         controller.setProRAW(wanted) { [weak self] caps in self?.capabilities = caps }
     }

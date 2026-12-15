@@ -134,7 +134,7 @@ enum FrameRenderer {
             let markColor = UIColor(red: 1.0, green: 0.62, blue: 0.2, alpha: 0.85)
             let attrs: [NSAttributedString.Key: Any] = [.font: markFont, .foregroundColor: markColor]
             let frameNumber = Int.random(in: 1...36)
-            let top = NSAttributedString(string: "LUMOS \(caption.iso)   \(caption.filmName.uppercased())", attributes: attrs)
+            let top = NSAttributedString(string: "LUMOS  \(caption.filmName.uppercased())", attributes: attrs)
             let bottomLeft = NSAttributedString(string: "\(frameNumber)", attributes: attrs)
             let bottomRight = NSAttributedString(string: "\(frameNumber)A  ▸", attributes: attrs)
             let lineY = edgeOffset + holeH + 0.1 * mm

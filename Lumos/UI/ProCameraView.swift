@@ -107,7 +107,7 @@ struct ProCameraView: View {
         switch model.format {
         case .heif: return "HEIF \(model.megapixels)M"
         case .raw, .rawPlusHEIF:
-            let raw = model.preferProRAW && model.capabilities.supportsProRAW ? "ProRAW" : "RAW"
+            let raw = model.capabilities.proRAWEnabled ? "ProRAW" : "RAW"
             return model.format == .raw ? raw : "\(raw)+H"
         }
     }

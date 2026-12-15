@@ -38,8 +38,8 @@ jobs:
             build 2>&1 | tee build.log | grep -E "error:|nearly matches|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log
 
-      - name: Report compiler errors
-        if: failure()
+      - name: Report compiler errors and warnings
+        if: always()
         run: python3 scripts/report_build_errors.py build.log
 
       - name: Package unsigned IPA
